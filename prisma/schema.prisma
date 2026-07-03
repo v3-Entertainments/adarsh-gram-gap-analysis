@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum VillageStatus {
+  IDENTIFIED
+  VDP_PREPARED
+  IN_PROGRESS
+  DECLARED_ADARSH
+}
+
+model Village {
+  id              Int           @id @default(autoincrement())
+  name            String
+  state           String
+  district        String
+  block           String
+  totalPopulation Int
+  scPopulation    Int
+  latitude        Float
+  longitude       Float
+  status          VillageStatus @default(IDENTIFIED)
+  fundsAllocated  Float         @default(0) // in lakhs (₹)
+  fundsUtilized   Float         @default(0) // in lakhs (₹)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  assessments     Assessment[]
+
+  @@index([district])
+  @@index([status])
+}
+
+model Domain {
+  id         Int         @id @default(autoincrement())
+  name       String      @unique
+  icon       String // emoji shown in UI
+  weight     Int // relative weight in composite gap score
+  indicators Indicator[]
+}
+
+model Indicator {
+  id          Int          @id @default(autoincrement())
+  name        String
+  target      String // what "no gap" means, per PMAGY monitorable indicators
+  domainId    Int
+  domain      Domain       @relation(fields: [domainId], references: [id])
+  assessments Assessment[]
+
+  @@index([domainId])
+}
+
+model Assessment {
+  id            Int       @id @default(autoincrement())
+  villageId     Int
+  indicatorId   Int
+  achieved      Boolean   @default(false)
+  gapNote       String? // description of the gap found in need-assessment
+  estimatedCost Float     @default(0) // ₹ lakhs to close the gap
+  fundingSource String? // PM-AJAY / MGNREGS / Jal Jeevan / State scheme...
+  village       Village   @relation(fields: [villageId], references: [id], onDelete: Cascade)
+  indicator     Indicator @relation(fields: [indicatorId], references: [id])
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([villageId, indicatorId])
+}
